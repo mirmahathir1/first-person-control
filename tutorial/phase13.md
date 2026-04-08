@@ -150,65 +150,54 @@ public class FirstPersonController : MonoBehaviour
 }
 ```
 
-Git-style code removal from the previous phase:
+Git-style changes from the previous phase, split into smaller diffs:
+
+Diff 1: add an inspector setting for jump height.
 
 ```diff
--    [Header("Movement")]
--    [SerializeField] private float moveSpeed = 5f;
--    [SerializeField] private float gravity = -20f;
--
--    private void Move()
--    {
--        if (controller.isGrounded && verticalVelocity < 0f)
--        {
--            verticalVelocity = -2f;
--        }
--
--        Vector2 moveInput = moveAction.ReadValue<Vector2>();
--        Vector3 horizontalMove =
--            (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
--
--        verticalVelocity += gravity * Time.deltaTime;
--
--        Vector3 velocity = horizontalMove;
--        velocity.y = verticalVelocity;
--
--        controller.Move(velocity * Time.deltaTime);
--    }
+     [Header("Movement")]
+     [SerializeField] private float moveSpeed = 5f;
++    [SerializeField] private float jumpHeight = 1.2f;
+     [SerializeField] private float gravity = -20f;
 ```
 
-Git-style code add in this phase:
+Explanation:
+
+- `jumpHeight` defines how high the player should be able to jump.
+- It is serialized so you can tune the jump in the Inspector without changing code.
+- Placing it in the existing `[Header("Movement")]` section keeps all movement-related tuning values together: walk speed, jump height, and gravity.
+- Phase 12 already handled falling, so Phase 13 only needs one new tuning value to convert that falling system into a full jump-and-fall system.
+
+Diff 2: add a jump block inside `Move()` that only fires when the player is on the ground and the jump action was pressed this frame.
 
 ```diff
-+    [Header("Movement")]
-+    [SerializeField] private float moveSpeed = 5f;
-+    [SerializeField] private float jumpHeight = 1.2f;
-+    [SerializeField] private float gravity = -20f;
-+
-+    private void Move()
-+    {
-+        if (controller.isGrounded && verticalVelocity < 0f)
-+        {
-+            verticalVelocity = -2f;
-+        }
+     private void Move()
+     {
+         if (controller.isGrounded && verticalVelocity < 0f)
+         {
+             verticalVelocity = -2f;
+         }
 +
 +        if (controller.isGrounded && jumpAction.WasPressedThisFrame())
 +        {
 +            verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
 +        }
-+
-+        Vector2 moveInput = moveAction.ReadValue<Vector2>();
-+        Vector3 horizontalMove =
-+            (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
-+
-+        verticalVelocity += gravity * Time.deltaTime;
-+
-+        Vector3 velocity = horizontalMove;
-+        velocity.y = verticalVelocity;
-+
-+        controller.Move(velocity * Time.deltaTime);
-+    }
+ 
+         Vector2 moveInput = moveAction.ReadValue<Vector2>();
+         Vector3 horizontalMove =
+             (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
 ```
+
+Explanation:
+
+- This new `if` block is the actual jump trigger.
+- `controller.isGrounded` makes sure the player can only start a jump while standing on the ground. That prevents repeated jump launches while already in the air.
+- `jumpAction.WasPressedThisFrame()` checks whether the `Jump` action was pressed on this exact frame. With the input asset from earlier phases, that means pressing `Space`.
+- Using `WasPressedThisFrame()` is important because jumping should react to the button press event, not to the key being held down continuously.
+- When both conditions are true, the script replaces the current vertical speed with a new positive upward speed.
+- The formula `Mathf.Sqrt(jumpHeight * -2f * gravity)` converts the desired jump height and the current gravity setting into the launch velocity needed to reach roughly that height.
+- `gravity` is negative in this controller, so multiplying by `-2f` produces a positive value inside `Mathf.Sqrt(...)`.
+- This works cleanly with the gravity code from Phase 12: the jump gives the player an initial upward push, then gravity begins reducing that upward velocity every frame until the player reaches the top of the jump and falls back down.
 
 3. Save the file.
 4. Return to Unity and wait for compilation.
