@@ -1,10 +1,10 @@
-# Phase 12: Add gravity
+# Phase 12: Add cursor lock and unlock
 
 Previous: [Phase 11](./phase11.md) | Back to the [Catalog](./tutorial.md) | Next: [Phase 13](./phase13.md)
 
 This phase assumes Phase 11 is complete.
 
-Goal: make the player fall instead of floating.
+Goal: make the controller enter and leave focused gameplay mode.
 
 1. Open `Assets/Scripts/FirstPersonController.cs`.
 2. Replace the entire file with this:
@@ -16,53 +16,34 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class FirstPersonController : MonoBehaviour
 {
-    [Header("References")]
     [SerializeField] private Camera playerCamera;
     [SerializeField] private InputActionAsset inputActions;
 
-    [Header("Action Names")]
-    [SerializeField] private string actionMapName = "Player";
-    [SerializeField] private string moveActionName = "Move";
-    [SerializeField] private string lookActionName = "Look";
-    [SerializeField] private string jumpActionName = "Jump";
-
-    [Header("Movement")]
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpHeight = 1.2f;
     [SerializeField] private float gravity = -20f;
-
-    [Header("Look")]
-    [SerializeField] private float lookSensitivity = 0.1f;
-    [SerializeField] private float maxLookAngle = 80f;
 
     private CharacterController controller;
     private InputActionMap playerActionMap;
     private InputAction moveAction;
-    private InputAction lookAction;
     private InputAction jumpAction;
     private bool cursorLocked;
-    private float cameraPitch;
     private float verticalVelocity;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
 
-        if (playerCamera == null)
-        {
-            playerCamera = GetComponentInChildren<Camera>();
-        }
-
         if (playerCamera == null || inputActions == null)
         {
-            Debug.LogError("Assign Player Camera and Input Actions.", this);
+            Debug.LogError("Assign Player Camera and Input Actions in the Inspector.", this);
             enabled = false;
             return;
         }
 
-        playerActionMap = inputActions.FindActionMap(actionMapName, true);
-        moveAction = playerActionMap.FindAction(moveActionName, true);
-        lookAction = playerActionMap.FindAction(lookActionName, true);
-        jumpAction = playerActionMap.FindAction(jumpActionName, true);
+        playerActionMap = inputActions.FindActionMap("Player", true);
+        moveAction = playerActionMap.FindAction("Move", true);
+        jumpAction = playerActionMap.FindAction("Jump", true);
     }
 
     private void OnEnable()
@@ -86,7 +67,6 @@ public class FirstPersonController : MonoBehaviour
             return;
         }
 
-        Look();
         Move();
     }
 
@@ -103,24 +83,16 @@ public class FirstPersonController : MonoBehaviour
         }
     }
 
-    private void Look()
-    {
-        Vector2 lookInput = lookAction.ReadValue<Vector2>();
-
-        float yaw = lookInput.x * lookSensitivity;
-        float pitch = lookInput.y * lookSensitivity;
-
-        cameraPitch = Mathf.Clamp(cameraPitch - pitch, -maxLookAngle, maxLookAngle);
-
-        playerCamera.transform.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
-        transform.Rotate(Vector3.up * yaw);
-    }
-
     private void Move()
     {
         if (controller.isGrounded && verticalVelocity < 0f)
         {
             verticalVelocity = -2f;
+        }
+
+        if (controller.isGrounded && jumpAction.WasPressedThisFrame())
+        {
+            verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
 
         Vector2 moveInput = moveAction.ReadValue<Vector2>();
@@ -146,121 +118,167 @@ public class FirstPersonController : MonoBehaviour
 
 Git-style changes from the previous phase, split into smaller diffs:
 
-Diff 1: add an inspector setting for gravity strength.
+Diff 1: add a field to remember whether gameplay currently wants the cursor locked.
 
 ```diff
-     [Header("Movement")]
-     [SerializeField] private float moveSpeed = 5f;
-+    [SerializeField] private float gravity = -20f;
- 
-     [Header("Look")]
-```
-
-Explanation:
-
-- `gravity` controls how strongly the player is pulled downward.
-- The value is negative because downward movement in Unity usually uses the negative Y direction.
-- Keeping it serialized means you can tune how heavy or floaty the controller feels from the Inspector.
-- Phase 12 is where falling behavior starts, so this is the right point to introduce a dedicated gravity value instead of hardcoding one directly inside `Move()`.
-
-Diff 2: add a field that remembers the player's current vertical speed.
-
-```diff
+     private InputActionMap playerActionMap;
+     private InputAction moveAction;
      private InputAction jumpAction;
-     private bool cursorLocked;
-     private float cameraPitch;
-+    private float verticalVelocity;
++    private bool cursorLocked;
+     private float verticalVelocity;
 ```
 
 Explanation:
 
-- `verticalVelocity` stores how fast the controller is currently moving up or down.
-- Horizontal movement from Phase 11 could be recalculated directly from input each frame, but vertical motion needs memory. Once gravity starts pulling the player downward, that downward speed must persist and grow over time.
-- Phase 13 will also reuse this same field for jumping, which is why gravity and jumping fit naturally together in the final controller.
+- `cursorLocked` stores the controller's own idea of whether the mouse should currently be captured by the game.
+- Unity already exposes `Cursor.lockState`, but keeping a local field still helps because the script can treat this as its own gameplay state.
+- In this phase, that field gets updated whenever the cursor mode changes. In the next phase, it will also control whether mouse look should run.
 
-Diff 3: reset downward speed to a small grounded value when the controller is standing on the floor.
+Diff 2: update the enable and disable lifecycle methods so the cursor always starts unlocked.
 
 ```diff
-     private void Move()
+     private void OnEnable()
      {
-+        if (controller.isGrounded && verticalVelocity < 0f)
-+        {
-+            verticalVelocity = -2f;
-+        }
-+
-         Vector2 moveInput = moveAction.ReadValue<Vector2>();
-         Vector3 horizontalMove =
-             (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
-```
-
-Explanation:
-
-- `controller.isGrounded` tells us whether the `CharacterController` is currently touching the ground.
-- If the player is grounded and already moving downward, the script resets `verticalVelocity` to `-2f`.
-- That small negative value may look odd at first, but it is a common `CharacterController` pattern. It helps keep the controller pressed gently against the ground instead of hovering or repeatedly losing ground contact.
-- The `verticalVelocity < 0f` check matters because this reset should only happen while falling or resting on the floor, not while some future phase is trying to launch the player upward.
-
-Diff 4: apply gravity every frame so the downward speed increases over time.
-
-```diff
-         Vector2 moveInput = moveAction.ReadValue<Vector2>();
-         Vector3 horizontalMove =
-             (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
-+
-+        verticalVelocity += gravity * Time.deltaTime;
+         playerActionMap?.Enable();
++        SetCursorLocked(false);
+     }
  
-         controller.Move(horizontalMove * Time.deltaTime);
+     private void OnDisable()
+     {
+         playerActionMap?.Disable();
++        SetCursorLocked(false);
      }
 ```
 
 Explanation:
 
-- This line is the heart of gravity in the controller.
-- `gravity * Time.deltaTime` computes how much vertical speed should change during this frame.
-- Adding that amount into `verticalVelocity` means the player falls faster the longer they stay in the air, instead of moving downward at one constant speed.
-- Using `Time.deltaTime` keeps the acceleration frame-rate independent, so falling behaves more consistently across different machines.
+- In Phase 11, these methods only turned the input action map on and off.
+- Phase 12 expands that responsibility: whenever the component becomes active or inactive, the cursor is reset to the unlocked state.
+- Calling `SetCursorLocked(false)` in `OnEnable` means play mode starts in a predictable state. The mouse is visible and free until the player clicks into the game.
+- Calling the same helper in `OnDisable` is equally important. It prevents the cursor from staying hidden or locked after the component turns off or when play mode stops.
 
-Diff 5: combine the horizontal movement from Phase 11 with the new vertical velocity before calling `CharacterController.Move(...)`.
+Diff 3: update `Update()` so gameplay input only runs while the cursor is locked.
 
 ```diff
+     private void Update()
+     {
++        HandleCursorState();
++
++        if (!cursorLocked)
++        {
++            return;
++        }
++
+         Move();
+     }
+```
+
+Explanation:
+
+- Earlier phases let movement and jumping run immediately.
+- Phase 12 introduces a focused gameplay state: first the script updates cursor ownership, then it only runs `Move()` while the cursor is locked.
+- This means left-click enters gameplay mode and `Esc` leaves it, even before mouse look is added in the next phase.
+- The same `cursorLocked` state will be reused in Phase 13 so camera rotation only happens while the game owns the mouse.
+
+Diff 4: add the method that decides when to lock and unlock the cursor.
+
+```diff
+     private void Update()
+     {
+         HandleCursorState();
+ 
+         if (!cursorLocked)
+         {
+             return;
+         }
+ 
+         Move();
+     }
++
++    private void HandleCursorState()
++    {
++        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
++        {
++            SetCursorLocked(true);
++        }
++
++        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
++        {
++            SetCursorLocked(false);
++        }
++    }
+ 
+     private void Move()
+```
+
+Explanation:
+
+- `HandleCursorState()` translates player intent into cursor mode changes.
+- The first `if` says: if a mouse exists and the left button was pressed on this exact frame, lock the cursor.
+- The second `if` says: if a keyboard exists and `Esc` was pressed on this exact frame, unlock the cursor again.
+- `wasPressedThisFrame` matters here because it only reacts once at the moment of the press. That avoids repeatedly reapplying the same state every frame while the button or key is held down.
+
+Diff 5: add one helper that keeps the script's state and Unity's cursor API in sync.
+
+```diff
+     private void Move()
+     {
+         if (controller.isGrounded && verticalVelocity < 0f)
+         {
+             verticalVelocity = -2f;
+         }
+ 
+         if (controller.isGrounded && jumpAction.WasPressedThisFrame())
+         {
+             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+         }
+ 
          Vector2 moveInput = moveAction.ReadValue<Vector2>();
          Vector3 horizontalMove =
              (transform.right * moveInput.x + transform.forward * moveInput.y) * moveSpeed;
  
          verticalVelocity += gravity * Time.deltaTime;
-+
-+        Vector3 velocity = horizontalMove;
-+        velocity.y = verticalVelocity;
  
--        controller.Move(horizontalMove * Time.deltaTime);
-+        controller.Move(velocity * Time.deltaTime);
+         Vector3 velocity = horizontalMove;
+         velocity.y = verticalVelocity;
+ 
+         controller.Move(velocity * Time.deltaTime);
      }
++
++    private void SetCursorLocked(bool locked)
++    {
++        cursorLocked = locked;
++        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
++        Cursor.visible = !locked;
++    }
+ }
 ```
 
 Explanation:
 
-- In Phase 11, the script only moved sideways and forward/backward, so `horizontalMove` was enough by itself.
-- Phase 12 needs both parts of motion at once: horizontal movement from input and vertical movement from gravity.
-- `Vector3 velocity = horizontalMove;` starts with the existing movement from `W`, `A`, `S`, and `D`.
-- `velocity.y = verticalVelocity;` inserts the up/down part into that same vector.
-- Passing the combined `velocity` into `controller.Move(...)` makes the player move in 3D space each frame instead of only sliding on a flat plane.
-- This is why the play test now works: when you place the player above the floor during play mode, gravity contributes a negative Y velocity and the controller drops back down.
+- `SetCursorLocked` is the one place where the script actually changes cursor behavior.
+- The first line updates the controller's own `cursorLocked` field so the gameplay code knows the current state.
+- `Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;` switches between two Unity cursor modes.
+- `CursorLockMode.Locked` keeps the cursor centered in the game window so the game can fully own mouse input.
+- `CursorLockMode.None` releases the cursor so it can move normally again.
+- `Cursor.visible = !locked;` hides the pointer while the game owns the mouse and shows it again after unlocking.
 
 3. Save the file.
 4. Return to Unity and wait for compilation.
 
 Play test:
 
-1. Select `Player` before entering play mode.
-2. Press **Play**.
-3. In the **Inspector**, temporarily set `Player` position to `0, 3, 0`.
-4. Confirm the player falls down to the floor.
-5. Stop play mode.
+1. Press **Play**.
+2. Confirm the cursor starts visible and unlocked.
+3. Left-click inside the **Game** view.
+4. Confirm the cursor locks.
+5. Test `W`, `A`, `S`, `D` and `Space`.
+6. Press `Esc`.
+7. Confirm the cursor unlocks.
+8. Stop play mode.
 
 Expected result:
 
-- The player drops onto the floor instead of hanging in the air.
-
-Note:
-
-- Because the position change happens during play mode, Unity restores the original edit-time position when you stop.
+- Left-click locks the cursor.
+- `Esc` unlocks the cursor.
+- Movement and jumping only run while the cursor is locked.

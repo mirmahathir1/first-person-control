@@ -1,44 +1,53 @@
-# Phase 6: Verify the input asset
+# Phase 6: Create the script file
 
 Previous: [Phase 5](./phase5.md) | Back to the [Catalog](./tutorial.md) | Next: [Phase 7](./phase7.md)
 
 This phase assumes Phase 5 is complete.
 
-Goal: make sure the project already has the actions this tutorial expects.
+Goal: create a script that compiles before it does anything useful.
 
-1. In the **Project** window, double-click `Assets/InputSystem_Actions.inputactions`.
-2. In the Input Actions editor, select the `Player` action map.
-3. Confirm these actions exist:
-   - `Move`
-   - `Look`
-   - `Jump`
-4. Confirm these bindings exist:
-   - `Move` uses a `2D Vector` composite with `W`, `A`, `S`, `D`
-   - `Look` is bound to `<Pointer>/delta`
-   - `Jump` is bound to `<Keyboard>/space`
-5. If Unity shows **Save Asset**, click it.
+1. In the **Project** window, right-click `Assets`.
+2. Choose **Create > Folder**.
+3. Name the folder `Scripts`.
+4. Open `Assets/Scripts`.
+5. Right-click and choose **Create > MonoBehaviour Script**.
+6. Name it `FirstPersonController`.
+7. Double-click the script to open it in your code editor.
+8. Replace the entire file with this:
 
-If any action is missing, add it now:
+```csharp
+using UnityEngine;
 
-- `Move`
-  - Action Type: `Value`
-  - Control Type: `Vector2`
-  - Binding: `2D Vector` composite using `W`, `A`, `S`, `D`
-- `Look`
-  - Action Type: `Value`
-  - Control Type: `Vector2`
-  - Binding path: `<Pointer>/delta`
-- `Jump`
-  - Action Type: `Button`
-  - Control Type: `Button`
-  - Binding path: `<Keyboard>/space`
+public class FirstPersonController : MonoBehaviour
+{
+}
+```
+
+Git-style code removal from the previous phase:
+
+```diff
+- (none, this is a new file)
+```
+
+Git-style code add in this phase:
+
+```diff
++using UnityEngine;
++
++public class FirstPersonController : MonoBehaviour
++{
++}
+```
+
+9. Save the file.
+10. Return to Unity and wait for compilation.
 
 Play test:
 
 1. Press **Play**.
-2. Confirm the scene still runs.
+2. Check the **Console**.
 3. Stop play mode.
 
 Expected result:
 
-- The input asset exists and contains the actions this tutorial will use.
+- The script compiles with no errors.

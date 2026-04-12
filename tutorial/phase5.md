@@ -1,22 +1,22 @@
-# Phase 5: Add the Character Controller
+# Phase 5: Verify the input asset
 
 Previous: [Phase 4](./phase4.md) | Back to the [Catalog](./tutorial.md) | Next: [Phase 6](./phase6.md)
 
 This phase assumes Phase 4 is complete.
 
-Goal: give the player collision and movement support.
+Goal: make sure the project already has the actions this tutorial expects.
 
-1. Select `Player`.
-2. Click **Add Component**.
-3. Search for `Character Controller`.
-4. Add it.
-5. Set the `Character Controller` values to:
-   - Center: `0, 0.9, 0`
-   - Radius: `0.3`
-   - Height: `1.8`
-   - Step Offset: `0.3`
-   - Slope Limit: `45`
-6. Save the scene.
+1. In the **Project** window, double-click `Assets/InputSystem_Actions.inputactions`.
+2. In the Input Actions editor, select the `Player` action map.
+3. Confirm these actions exist:
+   - `Move`
+   - `Look`
+   - `Jump`
+4. Confirm these bindings exist:
+   - `Move` uses a `2D Vector` composite with `W`, `A`, `S`, `D`
+   - `Look` is bound to `<Pointer>/delta`
+   - `Jump` is bound to `<Keyboard>/space`
+5. If Unity shows **Save Asset**, click it.
 
 Play test:
 
@@ -26,4 +26,4 @@ Play test:
 
 Expected result:
 
-- The player has a `CharacterController` and the game still runs.
+- The input asset exists and contains the actions this tutorial will use.

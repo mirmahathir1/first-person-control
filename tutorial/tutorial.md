@@ -33,15 +33,15 @@ By the end, you will have:
 3. [Phase 2: Create four walls](./phase2.md)
 4. [Phase 3: Create the player root object](./phase3.md)
 5. [Phase 4: Replace the default camera with a player camera](./phase4.md)
-6. [Phase 5: Add the Character Controller](./phase5.md)
-7. [Phase 6: Verify the input asset](./phase6.md)
-8. [Phase 7: Create the script file](./phase7.md)
+6. [Phase 5: Verify the input asset](./phase5.md)
+7. [Phase 6: Create the script file](./phase6.md)
+8. [Phase 7: Add the Character Controller](./phase7.md)
 9. [Phase 8: Turn the script into a setup-only controller](./phase8.md)
-10. [Phase 9: Add cursor lock and unlock](./phase9.md)
-11. [Phase 10: Add mouse look](./phase10.md)
-12. [Phase 11: Add `W`, `A`, `S`, `D` movement](./phase11.md)
-13. [Phase 12: Add gravity](./phase12.md)
-14. [Phase 13: Add jumping](./phase13.md)
+10. [Phase 9: Add `W`, `A`, `S`, `D` movement](./phase9.md)
+11. [Phase 10: Add gravity](./phase10.md)
+12. [Phase 11: Add jumping](./phase11.md)
+13. [Phase 12: Add cursor lock and unlock](./phase12.md)
+14. [Phase 13: Add mouse look](./phase13.md)
 
 ## Final Reference
 
@@ -70,10 +70,6 @@ Final inspector values for the script:
 
 - Player Camera: `Main Camera`
 - Input Actions: `Assets/InputSystem_Actions.inputactions`
-- Action Map Name: `Player`
-- Move Action Name: `Move`
-- Look Action Name: `Look`
-- Jump Action Name: `Jump`
 - Move Speed: `5`
 - Jump Height: `1.2`
 - Gravity: `-20`

@@ -4,22 +4,13 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class FirstPersonController : MonoBehaviour
 {
-    [Header("References")]
     [SerializeField] private Camera playerCamera;
     [SerializeField] private InputActionAsset inputActions;
 
-    [Header("Action Names")]
-    [SerializeField] private string actionMapName = "Player";
-    [SerializeField] private string moveActionName = "Move";
-    [SerializeField] private string lookActionName = "Look";
-    [SerializeField] private string jumpActionName = "Jump";
-
-    [Header("Movement")]
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float jumpHeight = 1.2f;
     [SerializeField] private float gravity = -20f;
 
-    [Header("Look")]
     [SerializeField] private float lookSensitivity = 0.1f;
     [SerializeField] private float maxLookAngle = 80f;
 
@@ -36,22 +27,17 @@ public class FirstPersonController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
 
-        if (playerCamera == null)
-        {
-            playerCamera = GetComponentInChildren<Camera>();
-        }
-
         if (playerCamera == null || inputActions == null)
         {
-            Debug.LogError("Assign Player Camera and Input Actions.", this);
+            Debug.LogError("Assign Player Camera and Input Actions in the Inspector.", this);
             enabled = false;
             return;
         }
 
-        playerActionMap = inputActions.FindActionMap(actionMapName, true);
-        moveAction = playerActionMap.FindAction(moveActionName, true);
-        lookAction = playerActionMap.FindAction(lookActionName, true);
-        jumpAction = playerActionMap.FindAction(jumpActionName, true);
+        playerActionMap = inputActions.FindActionMap("Player", true);
+        moveAction = playerActionMap.FindAction("Move", true);
+        lookAction = playerActionMap.FindAction("Look", true);
+        jumpAction = playerActionMap.FindAction("Jump", true);
     }
 
     private void OnEnable()
